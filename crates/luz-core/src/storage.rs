@@ -142,6 +142,7 @@ impl Store {
         if !valid_token(token) {
             return Err("El token debe tener 32 caracteres hexadecimales".into());
         }
+        p.mac = normalized_mac(&p.mac)?;
         p.validate()?;
         p.version = 2;
         p.token = B64.encode(dpapi(token.as_bytes(), Some(&p.context()), false)?);

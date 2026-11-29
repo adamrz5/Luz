@@ -1,0 +1,40 @@
+{
+  "productName": "Luz",
+  "version": "0.1.0",
+  "identifier": "com.adamrz5.luz",
+  "build": {
+    "frontendDist": "../frontend"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "title": "Luz",
+        "width": 1120,
+        "height": 800,
+        "minWidth": 360,
+        "minHeight": 360,
+        "backgroundColor": "#101010"
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src ipc: http://ipc.localhost"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "nsis"
+    ],
+    "icon": [
+      "../assets/luz.ico"
+    ],
+    "windows": {
+      "minimumWebview2Version": "109.0.1518.78"
+    },
+    "resources": {
+      "../LICENSE": "licenses/LICENSE-GPL.txt",
+      "../licenses/xiaomi-tokens-MIT.txt": "licenses/LICENSE-xiaomi-tokens-MIT.txt"
+    }
+  }
+}
