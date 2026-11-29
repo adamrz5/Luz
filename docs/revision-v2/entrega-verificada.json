@@ -4,7 +4,7 @@
     "assets/luz.ico",
     "licenses/xiaomi-tokens-MIT.txt"
   ],
-  "status": "artifacts_verified_contracts_ready_central_cleanup_pending",
+  "status": "final_artifacts_verified_cleanup_partially_blocked",
   "installer_execution": "not_performed_requires_disposable_environment",
   "actual_cleanup": "limpieza-ejecutada.json",
   "preserve": [
@@ -20,18 +20,18 @@
       "path": "C:\\Users\\adamr\\Desktop\\Proyectos\\En proceso\\Luz-Rust\\dist\\windows\\LICENSE"
     },
     {
-      "bytes": 3497645,
-      "sha256": "4fb0da2995b7f634159ad7df3642407cae115a271c82bef08690e7c61980b1b5",
+      "bytes": 3497026,
+      "sha256": "e40f0b83636d1222d6156d88ad732f31d0d6c3d7ac656e6f45b7016bf8179524",
       "path": "C:\\Users\\adamr\\Desktop\\Proyectos\\En proceso\\Luz-Rust\\dist\\windows\\Luz_0.1.0_x64-setup.exe"
     },
     {
       "bytes": 14222336,
-      "sha256": "1709704941dd43662ddb68812bc80e2e5e5d9a9e2268022e46f6c8697f7cb5da",
+      "sha256": "7056ef79856b471fced5163e97f6b018cf3ab9a4418caa94894c6f136c348655",
       "path": "C:\\Users\\adamr\\Desktop\\Proyectos\\En proceso\\Luz-Rust\\dist\\windows\\luz-desktop.exe"
     },
     {
       "bytes": 338,
-      "sha256": "d40aebf18e9c7e225d4175add6e1d7c9dc0ace01ac92ee24b9bc3feee7bff6d7",
+      "sha256": "d8e913ddaf2be0d9d65460274baca35fc43ee37d0b6fe1bc65633dce2dfa1c57",
       "path": "C:\\Users\\adamr\\Desktop\\Proyectos\\En proceso\\Luz-Rust\\dist\\windows\\SHA256SUMS.txt"
     },
     {

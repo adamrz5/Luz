@@ -1,0 +1,134 @@
+[
+  {
+    "path": "C:\\Users\\adamr\\Desktop\\Proyectos\\En proceso\\Luz-Rust\\.git",
+    "files": 229,
+    "bytes": 9286886.0,
+    "kind": "directory"
+  },
+  {
+    "path": "C:\\Users\\adamr\\Desktop\\Proyectos\\En proceso\\Luz-Rust\\.github",
+    "files": 2,
+    "bytes": 3601.0,
+    "kind": "directory"
+  },
+  {
+    "path": "C:\\Users\\adamr\\Desktop\\Proyectos\\En proceso\\Luz-Rust\\.venv",
+    "files": 10350,
+    "bytes": 312802359.0,
+    "kind": "directory"
+  },
+  {
+    "path": "C:\\Users\\adamr\\Desktop\\Proyectos\\En proceso\\Luz-Rust\\app",
+    "files": 1562,
+    "bytes": 137246509.0,
+    "kind": "directory"
+  },
+  {
+    "path": "C:\\Users\\adamr\\Desktop\\Proyectos\\En proceso\\Luz-Rust\\assets",
+    "files": 6,
+    "bytes": 192784.0,
+    "kind": "directory"
+  },
+  {
+    "path": "C:\\Users\\adamr\\Desktop\\Proyectos\\En proceso\\Luz-Rust\\build",
+    "files": 1932,
+    "bytes": 402443678.0,
+    "kind": "directory"
+  },
+  {
+    "path": "C:\\Users\\adamr\\Desktop\\Proyectos\\En proceso\\Luz-Rust\\config",
+    "files": 7,
+    "bytes": 1830.0,
+    "kind": "directory"
+  },
+  {
+    "path": "C:\\Users\\adamr\\Desktop\\Proyectos\\En proceso\\Luz-Rust\\crates",
+    "files": 10,
+    "bytes": 85206.0,
+    "kind": "directory"
+  },
+  {
+    "path": "C:\\Users\\adamr\\Desktop\\Proyectos\\En proceso\\Luz-Rust\\docs",
+    "files": 30,
+    "bytes": 197860.0,
+    "kind": "directory"
+  },
+  {
+    "path": "C:\\Users\\adamr\\Desktop\\Proyectos\\En proceso\\Luz-Rust\\frontend",
+    "files": 4,
+    "bytes": 56820.0,
+    "kind": "directory"
+  },
+  {
+    "path": "C:\\Users\\adamr\\Desktop\\Proyectos\\En proceso\\Luz-Rust\\src",
+    "files": 18,
+    "bytes": 426592.0,
+    "kind": "directory"
+  },
+  {
+    "path": "C:\\Users\\adamr\\Desktop\\Proyectos\\En proceso\\Luz-Rust\\src-tauri",
+    "files": 13,
+    "bytes": 363860.0,
+    "kind": "directory"
+  },
+  {
+    "path": "C:\\Users\\adamr\\Desktop\\Proyectos\\En proceso\\Luz-Rust\\target",
+    "files": 17656,
+    "bytes": 10094213329.0,
+    "kind": "directory"
+  },
+  {
+    "path": "C:\\Users\\adamr\\Desktop\\Proyectos\\En proceso\\Luz-Rust\\tests",
+    "files": 39,
+    "bytes": 166095.0,
+    "kind": "directory"
+  },
+  {
+    "path": "C:\\Users\\adamr\\Desktop\\Proyectos\\En proceso\\Luz-Rust\\tools",
+    "files": 18,
+    "bytes": 109490.0,
+    "kind": "directory"
+  },
+  {
+    "path": "C:\\Users\\adamr\\Desktop\\Proyectos\\En proceso\\Luz-Rust\\.gitignore",
+    "files": 1,
+    "bytes": 817,
+    "kind": "file"
+  },
+  {
+    "path": "C:\\Users\\adamr\\Desktop\\Proyectos\\En proceso\\Luz-Rust\\Cargo.lock",
+    "files": 1,
+    "bytes": 131464,
+    "kind": "file"
+  },
+  {
+    "path": "C:\\Users\\adamr\\Desktop\\Proyectos\\En proceso\\Luz-Rust\\Cargo.toml",
+    "files": 1,
+    "bytes": 71,
+    "kind": "file"
+  },
+  {
+    "path": "C:\\Users\\adamr\\Desktop\\Proyectos\\En proceso\\Luz-Rust\\LICENSE",
+    "files": 1,
+    "bytes": 35147,
+    "kind": "file"
+  },
+  {
+    "path": "C:\\Users\\adamr\\Desktop\\Proyectos\\En proceso\\Luz-Rust\\README.es.md",
+    "files": 1,
+    "bytes": 3623,
+    "kind": "file"
+  },
+  {
+    "path": "C:\\Users\\adamr\\Desktop\\Proyectos\\En proceso\\Luz-Rust\\README.md",
+    "files": 1,
+    "bytes": 1882,
+    "kind": "file"
+  },
+  {
+    "path": "C:\\Users\\adamr\\Desktop\\Proyectos\\En proceso\\Luz-Rust\\requirements.txt",
+    "files": 1,
+    "bytes": 692,
+    "kind": "file"
+  }
+]
