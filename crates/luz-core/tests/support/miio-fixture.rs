@@ -13,6 +13,7 @@ pub struct Bulb {
     stop: Arc<AtomicBool>,
     thread: Option<std::thread::JoinHandle<()>>,
     pub reads: Arc<AtomicUsize>,
+    pub truncated: Arc<AtomicBool>,
 }
 impl Bulb {
     pub fn start(ip: &str, id: u32, mono: bool, delay: Duration) -> Self {
@@ -25,6 +26,8 @@ impl Bulb {
         let stopped = stop.clone();
         let reads = Arc::new(AtomicUsize::new(0));
         let count = reads.clone();
+        let truncated = Arc::new(AtomicBool::new(false));
+        let short = truncated.clone();
         let thread = std::thread::spawn(move || {
             let token = [if mono { 0x22 } else { 0x11 }; 16];
             let key: [u8; 16] = Md5::digest(token).into();
@@ -77,25 +80,29 @@ impl Bulb {
                     "get_prop" => {
                         count.fetch_add(1, Ordering::SeqCst);
                         std::thread::sleep(delay);
-                        Value::Array(
-                            params
-                                .as_array()
-                                .unwrap()
-                                .iter()
-                                .map(|key| match key.as_str().unwrap() {
-                                    "power" => json!(power),
-                                    "bright" => json!(brightness),
-                                    "color_mode" => json!(mode),
-                                    "ct" => json!(ct),
-                                    "rgb" => json!(rgb),
-                                    "hue" => json!(0),
-                                    "sat" => json!(100),
-                                    "flowing" => json!(flowing),
-                                    "delayoff" => json!(timer),
-                                    _ => Value::Null,
-                                })
-                                .collect(),
-                        )
+                        if short.load(Ordering::SeqCst) {
+                            json!(["on"])
+                        } else {
+                            Value::Array(
+                                params
+                                    .as_array()
+                                    .unwrap()
+                                    .iter()
+                                    .map(|key| match key.as_str().unwrap() {
+                                        "power" => json!(power),
+                                        "bright" => json!(brightness),
+                                        "color_mode" => json!(mode),
+                                        "ct" => json!(ct),
+                                        "rgb" => json!(rgb),
+                                        "hue" => json!(0),
+                                        "sat" => json!(100),
+                                        "flowing" => json!(flowing),
+                                        "delayoff" => json!(timer),
+                                        _ => Value::Null,
+                                    })
+                                    .collect(),
+                            )
+                        }
                     }
                     "set_power" => {
                         power = params[0].as_str().unwrap().into();
@@ -148,6 +155,7 @@ impl Bulb {
             stop,
             thread: Some(thread),
             reads,
+            truncated,
         }
     }
 }

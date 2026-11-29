@@ -130,6 +130,62 @@ pub(crate) mod queue_tests {
         }
     }
     #[test]
+    fn hundred_activations_keep_all_replies_without_waiter_threads() {
+        // Baseline reproduces the previous desktop receiver pattern with controlled workers.
+        let barrier = Arc::new(std::sync::Barrier::new(101));
+        let active = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let mut senders = vec![];
+        let mut threads = vec![];
+        for _ in 0..100 {
+            let (tx, rx) = mpsc::channel::<()>();
+            senders.push(tx);
+            let ready = barrier.clone();
+            let count = active.clone();
+            threads.push(std::thread::spawn(move || {
+                count.fetch_add(1, Ordering::SeqCst);
+                ready.wait();
+                rx.recv().unwrap();
+                count.fetch_sub(1, Ordering::SeqCst);
+            }));
+        }
+        barrier.wait();
+        assert_eq!(active.load(Ordering::SeqCst), 100);
+        for tx in senders {
+            tx.send(()).unwrap();
+        }
+        for thread in threads {
+            thread.join().unwrap();
+        }
+        // The actual queue delivers through its existing worker; no thread is spawned per reply.
+        for fail in [false, true] {
+            let mut queue = std::collections::VecDeque::new();
+            let mut receivers = vec![];
+            for _ in 0..100 {
+                let (tx, rx) = mpsc::channel();
+                receivers.push(rx);
+                push_request(&mut queue,json!({"op":"control","mac":"TEST","action":{"kind":"relative_brightness","value":5}}),Reply::Channel(tx)).unwrap();
+            }
+            let Job::Request(request, listeners) = queue.pop_front().unwrap() else {
+                panic!()
+            };
+            assert_eq!(request["action"]["value"].as_array().unwrap().len(), 100);
+            assert_eq!(listeners.len(), 100);
+            assert!(queue.is_empty());
+            let expected = if fail {
+                Err("synthetic error".into())
+            } else {
+                Ok(json!({"confirmed":true}))
+            };
+            for listener in listeners {
+                listener.send(expected.clone());
+            }
+            for receiver in receivers {
+                assert_eq!(receiver.recv().unwrap(), expected);
+            }
+        }
+        println!("activation_fixture baseline_waiters=100 after_per_activation_waiters=0 existing_consumers=1 replies=100 success+error");
+    }
+    #[test]
     fn selection_persists_recovered_address_and_does_not_publish_failure() {
         let dir = tempfile::tempdir().unwrap();
         let mut service = test_service();

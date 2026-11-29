@@ -207,6 +207,9 @@ impl Device {
         }
         let values = self.request("get_prop", json!(keys))?;
         let entries = values.as_array().ok_or("Estado inválido")?;
+        if entries.len() != keys.len() {
+            return Err("Estado incompleto de la bombilla".into());
+        }
         let map = keys
             .into_iter()
             .zip(entries)
@@ -224,11 +227,15 @@ impl Device {
             return Err("Estado de encendido inválido".into());
         }
         let mode = number("color_mode", 0);
+        let brightness = number("bright", -1);
+        if !(1..=100).contains(&brightness) {
+            return Err("Estado de brillo inválido".into());
+        }
         let rgb = number("rgb", -1);
         let temperature = number("ct", 0);
         Ok(LightStatus {
             is_on: power == "on",
-            brightness: number("bright", 1).clamp(1, 100) as u8,
+            brightness: brightness as u8,
             color_temp: if mode != 1
                 && mode != 3
                 && temperature >= f.minimum as i64

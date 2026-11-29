@@ -180,25 +180,50 @@ pub(crate) fn persist_preferences(
 ) -> Result<Value> {
     preferences.validate()?;
     let old = service.store.preferences()?;
-    if let Err(error) = register_shortcuts(app, preferences, RegistrationMode::Transactional) {
-        let _ = register_shortcuts(app, &old, RegistrationMode::Startup);
-        return Err(error);
-    }
-    if let Err(error) = (if old.startup != preferences.startup {
-        set_startup(preferences.startup)
-    } else {
-        Ok(())
-    })
-    .and_then(|_| service.store.save_preferences(preferences))
-    {
-        let _ = register_shortcuts(app, &old, RegistrationMode::Startup);
-        let _ = set_startup(old.startup);
-        return Err(error);
-    }
+    apply_preferences(
+        &old,
+        preferences,
+        |p, mode| register_shortcuts(app, p, mode),
+        set_startup,
+        |p| service.store.save_preferences(p),
+    )?;
     if old.language != preferences.language {
         update_tray(app);
     }
     Ok(json!(true))
+}
+fn apply_preferences(
+    old: &Preferences,
+    preferences: &Preferences,
+    mut register: impl FnMut(&Preferences, RegistrationMode) -> Result<()>,
+    mut startup: impl FnMut(bool) -> Result<()>,
+    mut save: impl FnMut(&Preferences) -> Result<()>,
+) -> Result<()> {
+    let shortcuts_changed = old.shortcuts != preferences.shortcuts;
+    if let Err(error) = if shortcuts_changed {
+        register(preferences, RegistrationMode::Transactional)
+    } else {
+        Ok(())
+    } {
+        let _ = register(old, RegistrationMode::Startup);
+        return Err(error);
+    }
+    if let Err(error) = (if old.startup != preferences.startup {
+        startup(preferences.startup)
+    } else {
+        Ok(())
+    })
+    .and_then(|_| save(preferences))
+    {
+        if shortcuts_changed {
+            let _ = register(old, RegistrationMode::Startup);
+        }
+        if old.startup != preferences.startup {
+            let _ = startup(old.startup);
+        }
+        return Err(error);
+    }
+    Ok(())
 }
 #[cfg(windows)]
 fn set_startup(enabled: bool) -> Result<()> {
@@ -278,6 +303,49 @@ pub(crate) fn update_tray(app: &tauri::AppHandle) {
 #[cfg(test)]
 mod registration_tests {
     use super::*;
+    #[test]
+    fn preference_only_change_preserves_partial_shortcut_registration() {
+        let old = Preferences::default();
+        let mut next = old.clone();
+        next.light = true;
+        next.language = "en".into();
+        let mut saved = false;
+        apply_preferences(
+            &old,
+            &next,
+            |_, _| Err("occupied existing slot".into()),
+            |_| panic!("startup unchanged"),
+            |_| {
+                saved = true;
+                Ok(())
+            },
+        )
+        .unwrap();
+        assert!(saved);
+    }
+    #[test]
+    fn failed_shortcut_edit_restores_previous_registration_without_saving() {
+        let old = Preferences::default();
+        let mut next = old.clone();
+        next.shortcuts[0] = "Ctrl+Shift+F1".into();
+        let mut registrations = vec![];
+        assert!(apply_preferences(
+            &old,
+            &next,
+            |p, mode| {
+                registrations.push(p.shortcuts.clone());
+                if mode == RegistrationMode::Transactional {
+                    Err("occupied".into())
+                } else {
+                    Ok(())
+                }
+            },
+            |_| Ok(()),
+            |_| panic!("must not save partial preferences")
+        )
+        .is_err());
+        assert_eq!(registrations, vec![next.shortcuts, old.shortcuts]);
+    }
     #[test]
     fn startup_continues_after_occupied_slots_transaction_stops() {
         let prefs = Preferences::default();

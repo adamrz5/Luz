@@ -124,7 +124,7 @@ fn loopback_authentication_confirmation_and_cancellation() {
     for action in [Action::Flow(String::new()), Action::Timer(0)] {
         let result = controller.group(std::slice::from_ref(&p), &action);
         assert!(result[0].error.is_some());
-        assert!(result[0].status.is_some());
+        assert!(result[0].status.is_none());
     }
     stop.store(true, Ordering::SeqCst);
     worker.join().unwrap();

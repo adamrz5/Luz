@@ -20,6 +20,7 @@ fn main() {
     let store = Store::new(directory.clone());
     let rgb = fixture::Bulb::start("127.0.0.1", 42, false, Duration::from_millis(100));
     let mono = fixture::Bulb::start("127.0.0.2", 43, true, Duration::from_millis(100));
+    assert!(!rgb.truncated.load(std::sync::atomic::Ordering::SeqCst));
     let controller = Controller { store };
     controller
         .connect(
