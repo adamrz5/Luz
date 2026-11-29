@@ -1,8 +1,6 @@
-# Local application and private state
-/app/
+# Private and local state
 /config/
 /archivo-local/
-/.venv/
 .env
 .env.*
 !.env.example
@@ -14,31 +12,15 @@
 *.bundle
 *.log
 
-# Generated builds and test output
-/build/cache*/
-/build/ensayo/
-/build/distribucion/
-/build/tmp*/
-/build/logs/
-/build/anteriores/
-/build/prueba-*/
+# Generated build and QA output
+/target/
+/src-tauri/gen/
+/dist/
 /tests/resultados/
-/.ruff_cache/
+
+# Retired local outputs pending removal
+/app/
+/build/
+/.venv/
 __pycache__/
 *.py[cod]
-
-# Local hardware sessions and performance recordings
-/tests/capturas-rediseno.py
-/tests/medir-arranque.py
-/tests/medir-bandeja.py
-/tests/medir-reposo-final.py
-/tests/medir-reposo.py
-/tests/test-luz-controles.py
-/tests/test-luz-en-directo.py
-/tests/test-luz-qt.py
-/tests/windows_luz.py
-
-# Retired local output locations
-/docs/capturas/
-/auditoria/capturas/
-/rediseno/
