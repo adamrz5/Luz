@@ -140,6 +140,9 @@ impl Device {
     pub fn identifier(&self) -> String {
         format!("{:08x}", self.device)
     }
+    pub(crate) fn remaining_budget(&self) -> Duration {
+        self.deadline.saturating_duration_since(Instant::now())
+    }
     pub fn request(&mut self, method: &str, params: Value) -> Result<Value> {
         let mut last = "La bombilla no respondió a tiempo".to_string();
         for _ in 0..2 {

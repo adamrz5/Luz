@@ -7,13 +7,17 @@ use std::{
         atomic::{AtomicBool, AtomicUsize, Ordering},
         Arc,
     },
-    time::Duration,
+    time::{Duration, Instant},
 };
+#[allow(dead_code)] // Each consumer uses only its relevant controls from this shared fixture.
 pub struct Bulb {
     stop: Arc<AtomicBool>,
     thread: Option<std::thread::JoinHandle<()>>,
     pub reads: Arc<AtomicUsize>,
     pub truncated: Arc<AtomicBool>,
+    pub transition_ms: Arc<AtomicUsize>,
+    pub white_writes: Arc<AtomicUsize>,
+    pub reject_white: Arc<AtomicBool>,
 }
 impl Bulb {
     pub fn start(ip: &str, id: u32, mono: bool, delay: Duration) -> Self {
@@ -28,6 +32,12 @@ impl Bulb {
         let count = reads.clone();
         let truncated = Arc::new(AtomicBool::new(false));
         let short = truncated.clone();
+        let transition_ms = Arc::new(AtomicUsize::new(0));
+        let transition = transition_ms.clone();
+        let white_writes = Arc::new(AtomicUsize::new(0));
+        let writes = white_writes.clone();
+        let reject_white = Arc::new(AtomicBool::new(false));
+        let reject = reject_white.clone();
         let thread = std::thread::spawn(move || {
             let token = [if mono { 0x22 } else { 0x11 }; 16];
             let key: [u8; 16] = Md5::digest(token).into();
@@ -39,6 +49,7 @@ impl Bulb {
             let mut power = "on".to_string();
             let mut brightness = 50u64;
             let mut ct = 4000u64;
+            let mut changing_white: Option<(Instant, u64)> = None;
             let mut rgb = 0xff0000u64;
             let mut mode = 2;
             let mut flowing = 0;
@@ -73,13 +84,21 @@ impl Bulb {
                     continue;
                 };
                 let params = &message["params"];
-                let result = match message["method"].as_str().unwrap_or("") {
+                let method = message["method"].as_str().unwrap_or("");
+                let rejected = method == "set_ct_abx" && reject.load(Ordering::SeqCst);
+                let result = match method {
                     "miIO.info" => {
                         json!({"model":if mono{"yeelink.light.mono1"}else{"yeelink.light.color5"},"mac":if mono{"AA:BB:CC:DD:EE:02"}else{"AA:BB:CC:DD:EE:01"}})
                     }
                     "get_prop" => {
                         count.fetch_add(1, Ordering::SeqCst);
                         std::thread::sleep(delay);
+                        if let Some((ready, target)) = changing_white {
+                            if Instant::now() >= ready {
+                                ct = target;
+                                changing_white = None;
+                            }
+                        }
                         if short.load(Ordering::SeqCst) {
                             json!(["on"])
                         } else {
@@ -113,8 +132,21 @@ impl Bulb {
                         json!(["ok"])
                     }
                     "set_ct_abx" => {
-                        ct = params[0].as_u64().unwrap();
-                        mode = 2;
+                        writes.fetch_add(1, Ordering::SeqCst);
+                        if !rejected {
+                            let target = params[0].as_u64().unwrap();
+                            let duration = transition.load(Ordering::SeqCst);
+                            if duration == 0 {
+                                ct = target;
+                            } else {
+                                ct = (ct + target) / 2;
+                                changing_white = Some((
+                                    Instant::now() + Duration::from_millis(duration as u64),
+                                    target,
+                                ));
+                            }
+                            mode = 2;
+                        }
                         json!(["ok"])
                     }
                     "set_rgb" => {
@@ -145,7 +177,11 @@ impl Bulb {
                     &token,
                     id,
                     timestamp,
-                    &json!({"id":message["id"],"result":result}),
+                    &if rejected {
+                        json!({"id":message["id"],"error":{"code":-1,"message":"synthetic rejection"}})
+                    } else {
+                        json!({"id":message["id"],"result":result})
+                    },
                 )
                 .unwrap();
                 let _ = socket.send_to(&reply, peer);
@@ -156,6 +192,9 @@ impl Bulb {
             thread: Some(thread),
             reads,
             truncated,
+            transition_ms,
+            white_writes,
+            reject_white,
         }
     }
 }

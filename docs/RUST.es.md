@@ -50,6 +50,6 @@ La prueba manual opcional `cargo run --locked -p luz-core --example qa-anonymous
 
 [Registro de ejecución](revision-v2/ejecucion.md), [plan](revision-v2/plan-correcciones.md) y [mediciones](revision-v2/optimizacion-resultados.md). El coordinador registra la QA nativa de la compilación final separadamente. Pruebas DOM no certifican WebView2; loopback no certifica firmware; generar un QR no certifica aprobación móvil ni login real.
 
-No se ha validado el nuevo ejecutable con una bombilla física, cuenta Xiaomi real, instalación/desinstalación en Windows limpio ni Windows 10 1809. El instalador se construye sin ejecutarlo en la cuenta actual. La compatibilidad Windows 10 1809 es un objetivo pendiente, no una certificación. El escalado, navegación con teclado y formularios deben revisarse en la aplicación nativa.
+El [seguimiento físico](revision-v2/seguimiento-ventana-hardware.md) registra pruebas con una bombilla real `yeelink.light.color5`: autenticación, brillo, blanco, RGB y restauración del estado inicial. El asa de tamaño fue confirmada por el usuario en la ventana compilada. Esto no certifica otros modelos o firmware, cuenta Xiaomi real, instalación/desinstalación en Windows limpio ni Windows10 1809. El instalador se construye sin ejecutarlo en la cuenta actual. El escalado real del sistema y lectores de pantalla siguen pendientes.
 
 El proyecto conserva GPL-3.0-only y la atribución MIT en [licenses/xiaomi-tokens-MIT.txt](../licenses/xiaomi-tokens-MIT.txt). Cargo.lock fija las dependencias. No se incorpora otro producto ejecutable ni otro pipeline.

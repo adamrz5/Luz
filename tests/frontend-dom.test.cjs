@@ -3,6 +3,157 @@ const assert = require("node:assert/strict");
 const { harness, deferred } = require("./helpers/frontend-dom.cjs");
 const fs = require("node:fs");
 const path = require("node:path");
+
+test("visible resize grip starts only a primary-button native resize", async () => {
+  const h = harness();
+  h.run(
+    "globalThis.resizeCalls=[];window.__TAURI__.window.getCurrentWindow=()=>({startResizeDragging:async direction=>resizeCalls.push(direction)})",
+  );
+  assert.equal(typeof h.get("resize-window").onmousedown, "function");
+  let prevented = 0;
+  await h.get("resize-window").onmousedown({
+    button: 2,
+    preventDefault() {
+      prevented++;
+    },
+  });
+  assert.deepEqual(Array.from(h.run("resizeCalls")), []);
+  await h.get("resize-window").onmousedown({
+    button: 0,
+    preventDefault() {
+      prevented++;
+    },
+  });
+  assert.deepEqual(Array.from(h.run("resizeCalls")), ["SouthEast"]);
+  assert.equal(prevented, 1);
+  const capability = JSON.parse(
+    fs.readFileSync(
+      path.join(__dirname, "../src-tauri/capabilities/default.json"),
+      "utf8",
+    ),
+  );
+  assert.ok(
+    capability.permissions.includes("core:window:allow-start-resize-dragging"),
+  );
+});
+
+test("resize grip explains keyboard resizing and reports native failures in ES and EN", async () => {
+  const h = harness();
+  assert.equal(typeof h.get("resize-window").onclick, "function");
+  h.get("resize-window").onclick({ detail: 0 });
+  assert.match(h.get("feedback").textContent, /Alt\+Espacio/);
+  h.run(
+    "state.preferences.language='en';translate();window.__TAURI__.window.getCurrentWindow=()=>({startResizeDragging:async()=>{throw new Error('denied')}})",
+  );
+  assert.equal(
+    h.get("resize-window").getAttribute("aria-label"),
+    "Drag to resize the window",
+  );
+  h.get("resize-window").onclick({ detail: 0 });
+  assert.match(h.get("feedback").textContent, /Alt\+Space/);
+  await h.get("resize-window").onmousedown({ button: 0, preventDefault() {} });
+  assert.match(h.get("feedback").textContent, /Could not resize/);
+});
+
+test("a previous reply cannot reset a newer buffered slider preview", async () => {
+  const h = harness(),
+    firstReply = deferred();
+  let calls = 0;
+  h.run("renderStatus()");
+  h.setHandler((command, args) => {
+    if (command === "call" && args.request.op === "control") {
+      calls++;
+      return calls === 1
+        ? firstReply.promise
+        : Promise.resolve([
+            {
+              mac: "A",
+              status: {
+                is_on: true,
+                brightness: args.request.action.value,
+                rgb: [255, 0, 0],
+              },
+            },
+          ]);
+    }
+    return Promise.resolve([]);
+  });
+  h.get("brightness").value = "40";
+  h.get("brightness").oninput();
+  h.run("flushSlider()");
+  h.get("brightness").value = "70";
+  h.get("brightness").oninput();
+  firstReply.resolve([
+    { mac: "A", status: { is_on: true, brightness: 40, rgb: [255, 0, 0] } },
+  ]);
+  await h.run("commandQueue.idle()");
+  await Promise.resolve();
+  await Promise.resolve();
+  try {
+    assert.equal(Number(h.get("brightness").value), 70);
+    assert.equal(h.run("state.statuses.A.brightness"), 40);
+    assert.equal(h.get("current-light-value").textContent, "Color · #FF0000");
+  } finally {
+    h.run("flushSlider()");
+    await h.run("commandQueue.idle()");
+  }
+  assert.equal(h.run("state.statuses.A.brightness"), 70);
+});
+
+test("confirmed light reading stays visible for RGB, HSV and white in both languages", () => {
+  const markup = fs.readFileSync(
+    path.join(__dirname, "../frontend/index.html"),
+    "utf8",
+  );
+  assert.ok(
+    markup.indexOf('id="current-light-value"') <
+      markup.indexOf('id="white-controls"'),
+  );
+  assert.match(
+    markup,
+    /class="current-light" role="status" aria-live="polite"/,
+  );
+  const h = harness();
+  h.run("renderStatus()");
+  assert.equal(h.get("current-light-value").textContent, "Color · #FF0000");
+  assert.equal(h.get("current-light-swatch").style.backgroundColor, "#FF0000");
+  h.run(
+    "state.preferences.language='en';state.statuses.A={is_on:false,brightness:50,rgb:null,hsv:[120,100,50],color_temp:null};renderStatus()",
+  );
+  assert.equal(h.get("current-light-value").textContent, "Color · #008000");
+  h.run(
+    "state.statuses.A={is_on:true,brightness:50,rgb:null,hsv:null,color_temp:4000};renderStatus()",
+  );
+  assert.equal(h.get("current-light-value").textContent, "White · 4000 K");
+  h.run("state.preferences.language='es';renderStatus()");
+  assert.equal(h.get("current-light-value").textContent, "Blanco · 4000 K");
+  h.run("delete state.statuses.A;renderStatus()");
+  assert.equal(h.get("current-light-value").textContent, "Sin lectura");
+  assert.equal(h.get("current-light-swatch").hidden, true);
+  h.run(
+    "state.profiles.devices[0].model='yeelink.light.mono1';state.statuses.A={is_on:true,brightness:50,color_temp:null,rgb:null,hsv:null};renderStatus()",
+  );
+  assert.equal(h.get("current-light-value").textContent, "Blanco · 2700 K");
+});
+
+test("confirmed light reading ignores pending previews and distinguishes mixed and partial groups", () => {
+  const h = harness();
+  h.run(
+    "pending=1;setMode('white');$('temperature').value=5000;previewValues()",
+  );
+  assert.equal(h.get("current-light-value").textContent, "Color · #FF0000");
+  h.run(
+    "pending=0;selected='all';state.profiles.devices.push({mac:'B',model:'yeelink.light.color5'});state.statuses.B={...state.statuses.A,rgb:[0,0,255]};renderStatus()",
+  );
+  assert.equal(h.get("current-light-value").textContent, "Mixto");
+  assert.equal(h.get("current-light-swatch").hidden, true);
+  h.run(
+    "state.preferences.language='en';delete state.statuses.B;renderStatus()",
+  );
+  assert.equal(h.get("current-light-value").textContent, "Partial");
+  h.run("state.statuses.B={...state.statuses.A,brightness:1};renderStatus()");
+  assert.equal(h.get("current-light-value").textContent, "Color · #FF0000");
+});
 test("F05 indeterminate effect and timer never claim no effect or a shared timer", () => {
   const h = harness();
   h.run(

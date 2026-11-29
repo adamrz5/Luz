@@ -2,6 +2,8 @@
 
 Se completó el circuito de agentes separados: auditoría de código, auditoría de estructura/interfaz, verificación de hallazgos, plan, implementación y QA independiente. Los defectos adicionales detectados por QA se corrigieron y se volvieron a probar. No se afirma ausencia absoluta de bugs.
 
+Actualización posterior: el [seguimiento de ventana/barras/hardware](seguimiento-ventana-hardware.md) amplía la entrega con40 pruebas Rust y43 de interfaz, lectura visible del color confirmado, correcciones de arrastre/transición y prueba física de una bombilla color5. Los resultados inferiores describen la revisión inicial; la entrega vigente está en entrega-verificada.json.
+
 ## Producto y entrega
 
 El núcleo de aplicación es Rust: transporte miIO, modelos, persistencia/DPAPI, QR, cola de órdenes, servicios e integración Windows. La interfaz Tauri necesita HTML/CSS/JavaScript locales, además de configuración, recursos y pruebas Node. No necesita Python ni código C++ propio; MSVC/C++ Build Tools enlazan el ejecutable.

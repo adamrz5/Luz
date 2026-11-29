@@ -51,6 +51,7 @@ const en = {
   brightness: "Brightness",
   white: "White",
   color: "Color",
+  confirmed_light: "Confirmed light",
   temperature: "Temperature",
   warm: "Warm",
   cool: "Cool",
@@ -190,6 +191,7 @@ const ariaEnglish = {
   Cerrar: "Close",
   "QR para autorizar el acceso a Xiaomi": "QR to authorize Xiaomi access",
   "Color de escena": "Scene color",
+  "Arrastra para cambiar el tamaño": "Drag to resize the window",
 };
 function translate() {
   document.documentElement.lang = state.preferences.language;
@@ -207,6 +209,7 @@ function translate() {
       "aria-label",
       state.preferences.language === "en" ? ariaEnglish[text] || text : text,
     );
+  $("resize-window").title = $("resize-window").getAttribute("aria-label");
   $("paste-token").textContent =
     state.preferences.language === "en"
       ? "Paste IP and token"
@@ -646,7 +649,7 @@ function renderStatus() {
     $("connection-state").classList.add("online");
     $("connection-state").lastElementChild.textContent =
       groupReadingLabel() || t("connected");
-    if (!pending) {
+    if (!pending && !visualBuffer.hasPending) {
       if (
         Number.isInteger(s.brightness) &&
         s.brightness >= 1 &&
@@ -702,7 +705,7 @@ function renderStatus() {
           ? en.not_connected
           : "Sin conexión";
   }
-  if (!pending) {
+  if (!pending && !visualBuffer.hasPending) {
     const group = selectedProfiles().length > 1;
     const effectMixed = group && typeof s?.color_flowing !== "boolean";
     $("effect-mixed").hidden = !effectMixed;
@@ -717,6 +720,7 @@ function renderStatus() {
   previewValues();
 }
 function previewValues() {
+  renderCurrentLight();
   $("brightness-output").textContent = $("brightness").value + " %";
   $("temperature-output").textContent = $("temperature").value + " K";
   $("preview-values").textContent = active()
@@ -753,6 +757,29 @@ function previewValues() {
     $("temperature").removeAttribute("aria-valuetext");
   }
   requestDraw();
+}
+function renderCurrentLight() {
+  const s = status(),
+    english = state.preferences.language === "en",
+    swatch = $("current-light-swatch");
+  let value = groupReadingLabel() || (english ? "No reading" : "Sin lectura"),
+    color;
+  if (s?.rgb || s?.hsv) {
+    color = hex(s.rgb || hsvRgb(...s.hsv));
+    value = "Color · " + color;
+  } else if (s?.color_temp > 0) {
+    color = "#FFFFFF";
+    value = (english ? "White" : "Blanco") + " · " + s.color_temp + " K";
+  } else if (
+    s &&
+    selectedProfiles().every((p) => /\.mono(?:1|5|b)$/.test(p.model))
+  ) {
+    color = "#FFFFFF";
+    value = (english ? "White" : "Blanco") + " · " + features().min + " K";
+  }
+  $("current-light-value").textContent = value;
+  swatch.hidden = !color;
+  swatch.style.backgroundColor = color || "";
 }
 const commandQueue = new LuzCommandQueue(async ({ action, target, quiet }) => {
   try {
@@ -1639,6 +1666,30 @@ $("paste-token").onclick = async () => {
   } catch (error) {
     $("connection-feedback").textContent = errorText(error);
   }
+};
+$("resize-window").onmousedown = async (event) => {
+  if (event.button !== 0) return;
+  event.preventDefault();
+  try {
+    await window.__TAURI__.window
+      .getCurrentWindow()
+      .startResizeDragging("SouthEast");
+  } catch {
+    feedback(
+      state.preferences.language === "en"
+        ? "Could not resize the window. If full screen is active, press F11 and try again."
+        : "No se pudo cambiar el tamaño. Si está en pantalla completa, pulsa F11 y vuelve a intentarlo.",
+      true,
+    );
+  }
+};
+$("resize-window").onclick = (event) => {
+  if (event.detail !== 0) return;
+  feedback(
+    state.preferences.language === "en"
+      ? "To resize with the keyboard, press Alt+Space and choose Size."
+      : "Para cambiar el tamaño con el teclado, pulsa Alt+Espacio y elige Tamaño.",
+  );
 };
 document.addEventListener("keydown", async (event) => {
   if (event.key === "F11") {

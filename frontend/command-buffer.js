@@ -2,7 +2,8 @@
 // Preserve the last value of each visual control; discrete commands flush this barrier first.
 globalThis.LuzVisualBuffer=class VisualBuffer {
  constructor(emit,delay=155){this.emit=emit;this.delay=delay;this.pending=new Map();this.timer=null;}
- push(action){this.pending.delete(action.kind);this.pending.set(action.kind,action);clearTimeout(this.timer);this.timer=setTimeout(()=>this.flush(),this.delay);}
+ get hasPending(){return this.pending.size>0;}
+ push(action){this.pending.delete(action.kind);this.pending.set(action.kind,action);if(this.timer===null)this.timer=setTimeout(()=>this.flush(),this.delay);}
  flush(){clearTimeout(this.timer);this.timer=null;const actions=[...this.pending.values()];this.pending.clear();for(const action of actions)this.emit(action);}
 };
 globalThis.LuzCommandQueue=class CommandQueue {

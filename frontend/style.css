@@ -397,6 +397,29 @@ input[type="range"]::-webkit-slider-thumb {
   gap: 10px;
   margin-bottom: 14px;
 }
+.current-light {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+}
+.current-light > div {
+  display: grid;
+  gap: 3px;
+}
+.current-light .muted {
+  font-size: 11px;
+}
+.current-light output {
+  font-size: 13px;
+}
+.current-light-swatch {
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
 .color-row input[type="color"] {
   height: 35px;
   width: 48px;
@@ -921,4 +944,20 @@ body:has(dialog[open]) {
   font-size: 10px;
   margin-top: -4px;
   text-align: right;
+}
+.resize-grip {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  color: var(--muted);
+  cursor: se-resize;
+}
+.resize-grip:focus-visible {
+  outline-offset: -3px;
 }

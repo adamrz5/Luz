@@ -280,25 +280,41 @@ impl Controller {
                 expected_timer = Some(*minutes);
             }
         }
-        let observed = d.status(p)?;
-        if expected_power.is_some_and(|v| v != observed.is_on)
-            || expected_brightness.is_some_and(|v| v != observed.brightness)
-            || expected_white.is_some_and(|v| Some(v) != observed.color_temp)
-            || expected_rgb.is_some_and(|v| Some(v) != observed.rgb)
-            || expected_flow.is_some_and(|v| !observed.flow_valid || v != observed.color_flowing)
-            || expected_timer.is_some_and(|v| {
-                if !observed.timer_valid {
-                    true
-                } else if v == 0 {
-                    observed.delay_off != 0
-                } else {
-                    observed.delay_off < v.saturating_sub(1).max(1) || observed.delay_off > v
-                }
-            })
-        {
-            return Ok((observed, false));
+        let matches = |observed: &LightStatus| {
+            !(expected_power.is_some_and(|v| v != observed.is_on)
+                || expected_brightness.is_some_and(|v| v != observed.brightness)
+                || expected_white.is_some_and(|v| Some(v) != observed.color_temp)
+                || expected_rgb.is_some_and(|v| Some(v) != observed.rgb)
+                || expected_flow
+                    .is_some_and(|v| !observed.flow_valid || v != observed.color_flowing)
+                || expected_timer.is_some_and(|v| {
+                    if !observed.timer_valid {
+                        true
+                    } else if v == 0 {
+                        observed.delay_off != 0
+                    } else {
+                        observed.delay_off < v.saturating_sub(1).max(1) || observed.delay_off > v
+                    }
+                }))
+        };
+        // White commands use a 500ms transition; poll readback without repeating mutations.
+        let settling_deadline = Instant::now() + Duration::from_millis(650);
+        let mut observed = d.status(p)?;
+        while expected_white.is_some() && !matches(&observed) {
+            let remaining = settling_deadline
+                .saturating_duration_since(Instant::now())
+                .min(d.remaining_budget());
+            if remaining.is_zero() {
+                break;
+            }
+            std::thread::sleep(remaining.min(Duration::from_millis(100)));
+            if Instant::now() >= settling_deadline || d.remaining_budget().is_zero() {
+                break;
+            }
+            observed = d.status(p)?;
         }
-        Ok((observed, true))
+        let confirmed = matches(&observed);
+        Ok((observed, confirmed))
     }
     pub fn group(&self, profiles: &[Profile], action: &Action) -> Vec<Outcome> {
         let deadline = Instant::now() + Duration::from_secs(12);

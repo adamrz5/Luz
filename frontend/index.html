@@ -106,6 +106,20 @@
             Blanco</button
           ><button id="color-tab" data-i18n="color" disabled>Color</button>
         </div>
+        <div class="current-light" role="status" aria-live="polite">
+          <span
+            id="current-light-swatch"
+            class="current-light-swatch"
+            aria-hidden="true"
+            hidden
+          ></span>
+          <div>
+            <span class="muted" data-i18n="confirmed_light"
+              >Luz confirmada</span
+            >
+            <output id="current-light-value">Sin lectura</output>
+          </div>
+        </div>
         <div id="white-controls" class="control-group">
           <div class="label-row">
             <label for="temperature" data-i18n="temperature">Temperatura</label
@@ -540,5 +554,21 @@
       </p>
     </dialog>
     <input id="scene-file" type="file" accept="application/json,.json" hidden />
+    <button
+      id="resize-window"
+      class="resize-grip"
+      type="button"
+      aria-label="Arrastra para cambiar el tamaño"
+      title="Arrastra para cambiar el tamaño"
+    >
+      <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+        <path
+          d="M3 13 13 3M7 13 13 7M11 13 13 11"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.5"
+        />
+      </svg>
+    </button>
   </body>
 </html>

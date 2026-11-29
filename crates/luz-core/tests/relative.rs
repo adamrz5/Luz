@@ -75,3 +75,65 @@ fn incomplete_readback_never_confirms_brightness_one() {
         "missing brightness must not default to a successful confirmation of one"
     );
 }
+
+#[test]
+fn smooth_white_waits_for_final_readback_without_resending_mutations() {
+    let bulb = fixture::Bulb::start("127.0.0.5", 42, false, Duration::ZERO);
+    let directory = tempfile::tempdir().unwrap();
+    let controller = Controller {
+        store: Store::new(directory.path().into()),
+    };
+    let p = controller
+        .connect(
+            "127.0.0.5",
+            "11111111111111111111111111111111",
+            "Transition",
+            "",
+        )
+        .unwrap();
+    bulb.transition_ms.store(500, Ordering::SeqCst);
+    let status = controller
+        .execute(&p, &Action::White(4500), Duration::from_secs(2))
+        .unwrap();
+    assert_eq!(status.color_temp, Some(4500));
+    assert_eq!(bulb.white_writes.load(Ordering::SeqCst), 1);
+    let status = controller
+        .execute(&p, &Action::RelativeWhite(250), Duration::from_secs(2))
+        .unwrap();
+    assert_eq!(status.color_temp, Some(4750));
+    assert_eq!(
+        bulb.white_writes.load(Ordering::SeqCst),
+        2,
+        "relative increment must be resolved and sent only once"
+    );
+    bulb.reject_white.store(true, Ordering::SeqCst);
+    let error = controller
+        .execute(&p, &Action::White(5000), Duration::from_secs(2))
+        .unwrap_err();
+    assert_eq!(error, "La bombilla rechazó la orden");
+    assert_eq!(bulb.white_writes.load(Ordering::SeqCst), 3);
+}
+
+#[test]
+fn smooth_white_does_not_confirm_or_wait_past_its_budget() {
+    let bulb = fixture::Bulb::start("127.0.0.6", 42, false, Duration::ZERO);
+    let directory = tempfile::tempdir().unwrap();
+    let controller = Controller {
+        store: Store::new(directory.path().into()),
+    };
+    let p = controller
+        .connect(
+            "127.0.0.6",
+            "11111111111111111111111111111111",
+            "Deadline",
+            "",
+        )
+        .unwrap();
+    bulb.transition_ms.store(500, Ordering::SeqCst);
+    let start = Instant::now();
+    assert!(controller
+        .execute(&p, &Action::White(4500), Duration::from_millis(120))
+        .is_err());
+    assert!(start.elapsed() < Duration::from_millis(450));
+    assert_eq!(bulb.white_writes.load(Ordering::SeqCst), 1);
+}

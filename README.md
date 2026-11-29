@@ -17,6 +17,8 @@ On first launch, the connection guide can be postponed. Connect manually using t
 
 Development state lives in `config/`; release state lives in `%LOCALAPPDATA%/Luz`. `LUZ_STATE_DIR` overrides this with an absolute path. Preserve these files when updating: existing profiles, scenes and legacy INI/DPAPI data remain readable. Reopening Luz activates the instance using the same state directory; `--oculto` remains silent.
 
-For isolated QA use a new temporary state directory and `LUZ_DISABLE_DESKTOP=1`. See [the Spanish guide](docs/RUST.es.md) for safe loopback fixtures, capabilities and validation limits, and [the review record](docs/revision-v2/ejecucion.md) for evidence. Hardware, real Xiaomi login, clean installation and Windows 10 1809 remain separate from synthetic tests.
+The Confirmed light row shows the color or temperature actually read from the bulb. Sliders send updates during dragging and preserve newer input while earlier responses arrive. Drag the bottom corner grip to resize, or use Alt+Space → Size.
+
+For isolated QA use a new temporary state directory and `LUZ_DISABLE_DESKTOP=1`. See [the Spanish guide](docs/RUST.es.md) for fixtures and limits, and [the follow-up](docs/revision-v2/seguimiento-ventana-hardware.md) for 40 Rust tests, 43 interface tests and checks with one physical color5 bulb. Real Xiaomi login, clean installation, other physical models and Windows 10 1809 require separate validation.
 
 GPL-3.0-only; the cloud algorithm adapts the MIT-licensed Xiaomi tokens extractor. Its notice is preserved in [licenses/xiaomi-tokens-MIT.txt](licenses/xiaomi-tokens-MIT.txt).
