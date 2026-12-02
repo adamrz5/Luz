@@ -1,7 +1,7 @@
 LUZ — WINDOWS
 
 Abre luz-desktop.exe para usar el programa sin instalar.
-Luz_0.1.0_x64-setup.exe instala la aplicación en Windows.
+Luz_2.0.0_x64-setup.exe instala la aplicación en Windows.
 Conserva los archivos de licencia que acompañan al programa.
 
 La guía aparece al iniciar sin perfiles; también está en Ayuda (?).

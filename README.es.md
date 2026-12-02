@@ -6,7 +6,7 @@ Control de bombillas Xiaomi y Yeelight compatibles con miIO desde Windows. Rust 
 
 ## Descargar y abrir
 
-Descarga [Luz para Windows x64](download/Luz-Windows.zip), extrae el ZIP y abre `luz-desktop.exe`. También puedes instalarlo con `Luz_0.1.0_x64-setup.exe`. Conserva las licencias incluidas. Requiere Microsoft Edge WebView2.
+Descarga el [instalador Luz Rust 2.0.0 para Windows x64](https://github.com/adamrz5/Luz/releases/download/v2.0.0/Luz-Rust-2.0.0-Windows-x64-setup.exe) y ejecútalo para instalar la aplicación Rust. También está disponible el [paquete ZIP de la versión Rust](https://github.com/adamrz5/Luz/releases/download/v2.0.0/Luz-Rust-2.0.0-Windows-x64.zip), con `luz-desktop.exe`, instalador, guía y licencias. Requiere Microsoft Edge WebView2. Las versiones 1.x de Releases pertenecen a la aplicación Python anterior.
 
 Si has descargado el repositorio completo, `Abrir Luz.cmd` extrae el paquete incluido cuando hace falta y abre el programa.
 

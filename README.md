@@ -6,7 +6,7 @@ Windows desktop control for compatible Xiaomi and Yeelight miIO bulbs. Rust hand
 
 ## Download and run
 
-Download [Luz for Windows x64](download/Luz-Windows.zip), extract the ZIP, then run `luz-desktop.exe`. Alternatively, run `Luz_0.1.0_x64-setup.exe` to install it. Keep the included licenses. Microsoft Edge WebView2 is required.
+Download and run the [Luz Rust 2.0.0 Windows x64 installer](https://github.com/adamrz5/Luz/releases/download/v2.0.0/Luz-Rust-2.0.0-Windows-x64-setup.exe). The [Rust ZIP package](https://github.com/adamrz5/Luz/releases/download/v2.0.0/Luz-Rust-2.0.0-Windows-x64.zip) includes `luz-desktop.exe`, the installer, setup guide and licenses. Microsoft Edge WebView2 is required. Releases numbered 1.x belong to the previous Python application.
 
 If you downloaded the whole repository, `Abrir Luz.cmd` extracts the included package when needed and launches the app.
 
