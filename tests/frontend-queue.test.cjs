@@ -6,7 +6,7 @@ const path = require("node:path");
 const context = vm.createContext({ setTimeout, clearTimeout });
 vm.runInContext(
   fs.readFileSync(
-    path.join(__dirname, "../frontend/command-buffer.js"),
+    path.join(__dirname, "../src-tauri/frontend/command-buffer.js"),
     "utf8",
   ),
   context,
@@ -65,7 +65,7 @@ test("continuous dragging sends current values before release and retains the fi
   });
   vm.runInContext(
     fs.readFileSync(
-      path.join(__dirname, "../frontend/command-buffer.js"),
+      path.join(__dirname, "../src-tauri/frontend/command-buffer.js"),
       "utf8",
     ),
     clockContext,
@@ -107,7 +107,10 @@ test("continuous dragging sends current values before release and retains the fi
 });
 test("frontend scripts parse without a browser", () => {
   new vm.Script(
-    fs.readFileSync(path.join(__dirname, "../frontend/app.js"), "utf8"),
+    fs.readFileSync(
+      path.join(__dirname, "../src-tauri/frontend/app.js"),
+      "utf8",
+    ),
   );
 });
 test("slow network retains only latest pending values and preserves a toggle barrier", async () => {

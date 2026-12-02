@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "identifier": "com.adamrz5.luz",
   "build": {
-    "frontendDist": "../frontend"
+    "frontendDist": "frontend"
   },
   "app": {
     "withGlobalTauri": true,
@@ -27,7 +27,7 @@
       "nsis"
     ],
     "icon": [
-      "../assets/luz.ico"
+      "icons/luz.ico"
     ],
     "windows": {
       "minimumWebview2Version": "109.0.1518.78"

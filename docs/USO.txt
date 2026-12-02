@@ -1,0 +1,43 @@
+LUZ — WINDOWS
+
+Abre luz-desktop.exe para usar el programa sin instalar.
+Luz_0.1.0_x64-setup.exe instala la aplicación en Windows.
+Conserva los archivos de licencia que acompañan al programa.
+
+La guía aparece al iniciar sin perfiles; también está en Ayuda (?).
+Primera conexión:
+1. Enciende la bombilla y añádela a Xiaomi Home.
+2. Conecta el ordenador y la bombilla a la misma red local.
+3. En Conectar bombilla, elige QR de Xiaomi, selecciona la región, genera
+   el código y autoriza desde Xiaomi Home. O introduce su IP y token miIO.
+4. Comprueba la conexión y prueba encendido o brillo.
+El token tiene 32 caracteres hexadecimales; no es la contraseña Wi-Fi.
+Buscar localiza dispositivos, pero no obtiene su token.
+
+Aplicar escena cambia la luz. Editar permite probar sus cambios en vivo.
+Guardar cambios guarda la escena y restaura la luz anterior.
+Al salir con cambios puedes guardar, descartar o seguir editando.
+
+F11 entra o sale de pantalla completa. Tema e idioma están en Preferencias.
+Los cambios se confirman leyendo la bombilla; la vista previa es orientativa.
+
+Con una bombilla añadida, utiliza el botón + superior para añadir otra.
+Organizar permite cambiar el nombre local sin modificar la identidad del aparato.
+Efectos y temporizador se abren en una ventana separada. Sin efecto aplica esa
+opción y cierra su ventana. Preferencias separa General y Atajos; cambiar de
+pestaña conserva los valores del formulario hasta guardar o cerrar.
+El ASCII responde localmente al ratón y respeta la preferencia del sistema para
+reducir movimiento. El botón central no aparece al editar una escena.
+
+Tus datos se guardan en %LOCALAPPDATA%\Luz, fuera de esta carpeta.
+No se incluyen perfiles ni credenciales en este paquete.
+Requiere Windows x64 y Microsoft Edge WebView2.
+
+ENGLISH
+Run luz-desktop.exe, or use the setup executable to install.
+Turn on your bulb, add it to Xiaomi Home, and use the same local network.
+Connect using QR or the bulb's IP and miIO token.
+Apply scene changes the light. Edit previews your changes on the real bulb.
+Save changes stores the scene and restores the previous light.
+Settings: Spanish/English, light/dark themes. Fullscreen: F11.
+User data stays in %LOCALAPPDATA%\Luz and is not part of this package.

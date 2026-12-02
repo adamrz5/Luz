@@ -33,4 +33,22 @@ jobs:
         with:
           name: luz-rust-windows
           if-no-files-found: error
-          path: dist/windows/*
+          path: |
+            dist/windows/*
+            dist/Luz-Windows.zip
+      - name: Check responsive layouts in Chromium
+        shell: pwsh
+        run: |
+          npm install --prefix "$env:RUNNER_TEMP/luz-visual" playwright-core@1.56.1 --no-audit --no-fund
+          if ($LASTEXITCODE) { throw 'Visual tooling installation failed' }
+          $env:LUZ_PLAYWRIGHT_MODULE = Join-Path $env:RUNNER_TEMP 'luz-visual/node_modules/playwright-core'
+          node (Join-Path $env:LUZ_PLAYWRIGHT_MODULE 'cli.js') install chromium
+          if ($LASTEXITCODE) { throw 'Chromium installation failed' }
+          node tools/Check-Layout.cjs
+          if ($LASTEXITCODE) { throw 'Visual regression failed' }
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: luz-layout-evidence
+          if-no-files-found: ignore
+          path: tests/resultados/visual/

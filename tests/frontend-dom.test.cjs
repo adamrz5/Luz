@@ -1,6 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { harness, deferred } = require("./helpers/frontend-dom.cjs");
+const { liveHarness } = require("./helpers/live-scene.cjs");
 const fs = require("node:fs");
 const path = require("node:path");
 
@@ -102,7 +103,7 @@ test("a previous reply cannot reset a newer buffered slider preview", async () =
 
 test("confirmed light reading stays visible for RGB, HSV and white in both languages", () => {
   const markup = fs.readFileSync(
-    path.join(__dirname, "../frontend/index.html"),
+    path.join(__dirname, "../src-tauri/frontend/index.html"),
     "utf8",
   );
   assert.ok(
@@ -230,28 +231,34 @@ test("F05 groups expose common brightness and explicit mixed power and partial r
   assert.equal(h.get("preview-values").textContent, "Parcial");
   assert.equal(h.get("brightness-output").textContent, "—");
 });
-test("F08 scene writes cannot overwrite another pending scene snapshot", async () => {
-  const h = harness(),
+test("F08 live scene writes preserve two edits across a pending save", async () => {
+  const x = liveHarness(),
+    h = x.h,
     d = deferred();
   h.run(
-    "state.scenes=[{name:'A',mode:'white',level:4000,brightness:50},{name:'B',mode:'white',level:4000,brightness:50}];openScene(0)",
+    "state.scenes=[{name:'A',mode:'white',level:4000,brightness:50},{name:'B',mode:'white',level:4000,brightness:50}]",
   );
-  let writes = 0;
-  h.setHandler(() => (++writes === 1 ? d.promise : Promise.resolve([])));
-  h.get("scene-name").value = "A saved";
-  const first = h.get("scene-form").onsubmit({ preventDefault() {} });
-  h.get("scene-dialog").close();
-  h.run("openScene(1)");
-  h.get("scene-name").value = "B saved";
-  await h.get("scene-form").onsubmit({ preventDefault() {} });
-  assert.equal(h.calls.length, 1);
-  assert.match(h.get("scene-feedback").textContent, /Espera/);
-  d.resolve([]);
-  await first;
-  h.setHandler(async () => []);
-  await h.get("scene-form").onsubmit({ preventDefault() {} });
+  await h.run("openScene(0)");
+  h.get("live-scene-name").value = "A saved";
+  x.onSave(() => d.promise);
+  const first = h.run("finishSceneEdit(true)");
+  await Promise.resolve();
+  await h.run("openScene(1)");
+  const duplicate = h.run("finishSceneEdit(true)");
+  assert.equal(
+    h.calls.filter((c) => c.a?.request?.op === "save_scenes").length,
+    1,
+  );
+  assert.equal(h.get("live-scene-name").value, "A saved");
+  d.resolve();
+  await Promise.all([first, duplicate]);
+  x.onSave(null);
+  await h.run("openScene(1)");
+  h.get("live-scene-name").value = "B saved";
+  await h.run("finishSceneEdit(true)");
+  const writes = h.calls.filter((c) => c.a?.request?.op === "save_scenes");
   assert.deepEqual(
-    Array.from(h.calls[1].a.request.scenes, (s) => s.name),
+    Array.from(writes[1].a.request.scenes, (s) => s.name),
     ["A saved", "B saved"],
   );
 });
@@ -334,28 +341,27 @@ test("F07 switching connection tabs clears invalidated QR presentation", () => {
   assert.equal(h.get("qr-image").hidden, true);
   assert.equal(h.get("connection-feedback").textContent, "");
 });
-test("F08 old scene save or clear never closes or reports into reopened draft", async () => {
-  for (const clear of [false, true])
-    for (const fail of [false, true]) {
-      const h = harness(),
-        d = deferred();
-      h.run(
-        "state.scenes=[{name:'A',mode:'white',level:4000,brightness:50},{name:'B',mode:'white',level:4000,brightness:50}];openScene(0)",
+test("F08 pending live scene cannot be replaced by another draft", async () => {
+  for (const fail of [false, true]) {
+    const x = liveHarness(),
+      h = x.h,
+      d = deferred();
+    await h.run("openScene(0)");
+    h.get("live-scene-name").value = "Keep draft";
+    x.onSave(() => d.promise);
+    const first = h.run("finishSceneEdit(true)");
+    await h.run("openScene(1)");
+    assert.equal(h.get("live-scene-name").value, "Keep draft");
+    if (fail) d.reject(Error("Old save failure"));
+    else d.resolve();
+    await first;
+    assert.equal(h.get("scene-editor").hidden, !fail);
+    if (fail)
+      assert.match(
+        h.get("live-scene-feedback").textContent,
+        /Old save failure/,
       );
-      h.setHandler(() => d.promise);
-      const p = clear
-        ? h.get("clear-scene").onclick()
-        : h.get("scene-form").onsubmit({ preventDefault() {} });
-      h.get("scene-dialog").close();
-      h.run("openScene(1)");
-      h.get("scene-name").value = "new draft";
-      if (fail) d.reject("old failure");
-      else d.resolve([]);
-      await p;
-      assert.equal(h.get("scene-dialog").open, true);
-      assert.equal(h.get("scene-name").value, "new draft");
-      assert.equal(h.get("scene-feedback").textContent, "");
-    }
+  }
 });
 test("F08 old preferences completion leaves reopened draft intact", async () => {
   const h = harness(),
@@ -438,17 +444,13 @@ test("F07 discovery response cannot change reopened connection", async () => {
   assert.equal(h.get("connection-feedback").textContent, "new");
   assert.equal(h.get("discover-results").children.length, 0);
 });
-test("F08 scene save error remains visible inside its modal", async () => {
-  const h = harness();
-  h.run(
-    `state.scenes=[{name:'A',mode:'white',level:4000,brightness:50}];openScene(0)`,
-  );
-  h.setHandler(async () => {
-    throw "No se pudo reemplazar el archivo";
-  });
-  await h.get("scene-form").onsubmit({ preventDefault() {} });
-  assert.match(h.get("scene-feedback").textContent, /archivo|file/);
-  assert.equal(h.get("scene-dialog").open, true);
+test("F08 scene save error remains visible in the live editor", async () => {
+  const x = liveHarness();
+  await x.h.run("openScene(0)");
+  x.failSave(true);
+  await x.h.run("finishSceneEdit(true)");
+  assert.match(x.h.get("live-scene-feedback").textContent, /archivo|file/);
+  assert.equal(x.h.get("scene-editor").hidden, false);
 });
 test("F09 selection blocks control before waiting for existing queue", async () => {
   const h = harness(),
@@ -486,7 +488,7 @@ test("T7 guide respects profiles hidden startup and another modal", () => {
   for (const setup of [
     "",
     "state.profiles.devices=[];state.hidden_startup=true",
-    "state.profiles.devices=[];$('scene-dialog').showModal()",
+    "state.profiles.devices=[];$('preferences-dialog').showModal()",
   ]) {
     const h = harness();
     h.run(setup);
@@ -580,6 +582,7 @@ test("F06 pending power stays confirmed and aria-busy clears on success and erro
 });
 test("F01 color picker RGB hue and readback share synchronized channels", async () => {
   const h = harness();
+  h.run("renderStatus()");
   h.get("color").value = "#0000FF";
   h.get("color").oninput();
   assert.equal(+h.get("hue").value, 240);

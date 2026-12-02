@@ -1,30 +1,36 @@
-# Luz: desarrollo y pruebas
+# Desarrollo de Luz
 
-Luz conserva un núcleo Rust para modelos, persistencia, DPAPI, miIO y QR. Tauri integra la ventana, IPC, bandeja y atajos; el frontend HTML/CSS/JavaScript es local y estático. Los comandos se verifican con lecturas de estado: una respuesta UDP aceptada por sí sola no confirma un cambio.
+## Arquitectura
 
-## Compilar y entregar
+- `crates/luz-core`: modelos, persistencia, DPAPI, miIO, control de dispositivos y QR Xiaomi.
+- `src-tauri/src`: ventana, IPC, bandeja, atajos y cola de acciones.
+- `src-tauri/frontend`: interfaz local estática HTML/CSS/JavaScript/canvas, incorporada por Tauri. No es un servidor ni una aplicación Python separada.
+- `tests`: pruebas de comportamiento de interfaz. Las pruebas Rust están junto al código y en `crates/luz-core/tests`.
 
-Requisitos Windows x64: PowerShell 7, Rust 1.100.1 MSVC, Microsoft C++ Build Tools con SDK Windows, WebView2 y Node 24 para pruebas. No se requiere npm para compilar.
+## Ejecutar y compilar
+
+Windows x64: Rust MSVC, Microsoft C++ Build Tools, Windows SDK, PowerShell7, WebView2 y Node.js para las pruebas de interfaz.
 
 ```powershell
+./tools/Run-Rust.ps1
 ./tools/Test-Rust.ps1
 cargo install tauri-cli --version 2.13.0 --locked
 ./tools/Build-Rust.ps1 -Installer
 ```
 
-El script ejecuta fmt, clippy con advertencias como errores, todos los tests Rust y `tests/*.test.cjs`. La entrega reproducible se copia a `dist/windows/`: ejecutable, instalador NSIS, `LICENSE`, aviso MIT y `SHA256SUMS.txt`, calculado sobre las copias y comparado con los originales. No significa que el binario sea reproducible byte a byte entre equipos. [CI](../.github/workflows/rust.yml) usa el mismo script y sube esa entrega; no publica ni instala automáticamente.
+La entrega se escribe en `dist/windows/` y `dist/Luz-Windows.zip`. El script verifica formato, Clippy, pruebas Rust y frontend antes de compilar. El empaquetado compara hashes de las copias con los originales y genera `SHA256SUMS.txt`; esto no implica binarios idénticos entre máquinas.
 
-## Datos y conexión
+`download/Luz-Windows.zip` es la copia publicada en el repositorio. Después de preparar una nueva versión, actualízala desde `dist/Luz-Windows.zip`. GitHub Actions construye además un artefacto con la distribución.
 
-Desarrollo usa `config/`, release `%LOCALAPPDATA%/Luz`. `LUZ_STATE_DIR` requiere ruta absoluta. Los formatos de perfiles, escenas, preferencias INI y credenciales DPAPI anteriores siguen siendo legibles. DPAPI vincula las credenciales al usuario Windows y al contexto MAC/modelo. No borrar ni compartir `config/`.
+## Datos privados
 
-La guía inicial abre opciones manual/QR y permite aplazar. Abrirla no inicia red; Buscar y Generar QR son acciones expresas. El QR requiere Xiaomi Home y red local compatible; no hay flujo de contraseña, captcha ni 2FA. Cerrar/regenerar cancela la sesión y descarta respuestas anteriores. Los tokens de perfiles y QR no se envían a JavaScript.
+En desarrollo se utiliza `config/`; en release, `%LOCALAPPDATA%/Luz`. `LUZ_STATE_DIR` permite una ruta absoluta alternativa. Credenciales DPAPI y perfiles no se publican. No sustituyas esos datos por archivos de ejemplo al actualizar.
 
-Con varias bombillas, las acciones colectivas ofrecen la intersección de capacidades: RGB/efectos sólo si todos los modelos los admiten; temperatura dentro del intervalo común. Los estados mixtos y parciales no se presentan como la lectura del primer miembro. Los nombres del usuario se conservan al cambiar idioma.
+La guía de primera conexión está integrada en la interfaz y documentada en [FIRST-CONNECTION.md](FIRST-CONNECTION.md). QR usa servicios Xiaomi; miIO usa UDP local autenticado. La interfaz nunca recibe los tokens guardados.
 
-El estado de encendido permanece confirmado hasta recibir respuesta, con anuncio de orden pendiente. Cada paso relativo conserva la saturación secuencial y las barreras de modo/destino. La reapertura señala un evento local Windows por carpeta canónica de datos y activa la instancia existente; `--oculto` no la muestra. El archivo `luz-rust.lock` mantiene la exclusión de escritor.
+## Pruebas aisladas
 
-## QA aislada sin dispositivos reales
+No uses perfiles reales para automatizar la interfaz. Para desactivar integración de escritorio y usar datos temporales:
 
 ```powershell
 $env:LUZ_STATE_DIR = Join-Path $env:TEMP ('luz-qa-' + [guid]::NewGuid())
@@ -33,9 +39,7 @@ $env:LUZ_TEST_WINDOW = '620x500'
 cargo run --locked -p luz-desktop
 ```
 
-`Run-Rust.ps1 -StateDirectory <ruta-absoluta>` cambia sólo la carpeta de estado del proceso lanzado. Para evitar registro de atajos/inicio Windows se requiere además `LUZ_DISABLE_DESKTOP=1`.
-
-El helper siguiente crea una carpeta TEMP nueva y dos perfiles sintéticos: RGB `127.0.0.1`/DID42 y mono `127.0.0.2`/DID43, tokens de prueba. Sólo escucha loopback; no descubre LAN. Mantén su consola abierta y pulsa Enter al terminar. No es una interfaz de producto.
+`qa-loopback` crea dispositivos sintéticos y escucha únicamente en loopback:
 
 ```powershell
 $qaState = Join-Path $env:TEMP ('luz-loopback-' + [guid]::NewGuid())
@@ -44,12 +48,23 @@ cargo run --locked -p luz-core --example qa-loopback -- $qaState
 # ./tools/Run-Rust.ps1 -StateDirectory $qaState
 ```
 
-La prueba manual opcional `cargo run --locked -p luz-core --example qa-anonymous-qr -- --request-anonymous-qr` solicita un QR anónimo real y cancela inmediatamente sin mostrarlo ni iniciar sesión. Hace HTTPS real; nunca se ejecuta en la batería de tests ni en CI.
+`qa-physical` es una herramienta explícita de pruebas con dispositivos reales, no parte de la suite automática. `qa-anonymous-qr` solicita un QR anónimo real y lo cancela; también requiere invocación expresa. Ninguna de ellas se ejecuta en CI.
 
-## Evidencia y límites
+## Comprobación visual opcional
 
-[Registro de ejecución](revision-v2/ejecucion.md), [plan](revision-v2/plan-correcciones.md) y [mediciones](revision-v2/optimizacion-resultados.md). El coordinador registra la QA nativa de la compilación final separadamente. Pruebas DOM no certifican WebView2; loopback no certifica firmware; generar un QR no certifica aprobación móvil ni login real.
+`tools/Check-Layout.cjs` sirve la interfaz con un backend sintético, sin perfiles ni hardware. Playwright solo se utiliza en desarrollo/CI:
 
-El [seguimiento físico](revision-v2/seguimiento-ventana-hardware.md) registra pruebas con una bombilla real `yeelink.light.color5`: autenticación, brillo, blanco, RGB y restauración del estado inicial. El asa de tamaño fue confirmada por el usuario en la ventana compilada. Esto no certifica otros modelos o firmware, cuenta Xiaomi real, instalación/desinstalación en Windows limpio ni Windows10 1809. El instalador se construye sin ejecutarlo en la cuenta actual. El escalado real del sistema y lectores de pantalla siguen pendientes.
+```powershell
+npm install --prefix "$env:TEMP/luz-visual" playwright-core@1.56.1 --no-audit --no-fund
+$env:LUZ_PLAYWRIGHT_MODULE = Join-Path $env:TEMP 'luz-visual/node_modules/playwright-core'
+node (Join-Path $env:LUZ_PLAYWRIGHT_MODULE 'cli.js') install chromium
+node tools/Check-Layout.cjs
+```
 
-El proyecto conserva GPL-3.0-only y la atribución MIT en [licenses/xiaomi-tokens-MIT.txt](../licenses/xiaomi-tokens-MIT.txt). Cargo.lock fija las dependencias. No se incorpora otro producto ejecutable ni otro pipeline.
+`LUZ_CHROMIUM` permite seleccionar otro ejecutable Chromium. Los resultados se generan en `tests/resultados/`, excluido de Git. Las pruebas de navegador no certifican WebView2 ni firmware; las pruebas loopback no sustituyen las de una bombilla física. El instalador puede generarse sin instalarlo en la cuenta actual.
+
+## Icono y licencia
+
+`tools/generate-icon.rs` genera el SVG y el ICO con Rust estándar, sin Python ni dependencias externas. Ejecútalo desde la raíz tras compilarlo con `rustc`.
+
+GPL-3.0-only; atribución MIT en `licenses/xiaomi-tokens-MIT.txt`. Conserva ambos avisos en las distribuciones.

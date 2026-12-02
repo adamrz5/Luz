@@ -77,7 +77,10 @@ function harness() {
     if (!elements.has(id)) elements.set(id, new Element(id));
     return elements.get(id);
   };
-  const html = fs.readFileSync(path.join(root, "frontend/index.html"), "utf8");
+  const html = fs.readFileSync(
+    path.join(root, "src-tauri/frontend/index.html"),
+    "utf8",
+  );
   const translated = [],
     labelled = [];
   for (const m of html.matchAll(
@@ -175,10 +178,15 @@ function harness() {
     confirm: () => true,
   });
   const run = (s) => vm.runInContext(s, context);
-  run(fs.readFileSync(path.join(root, "frontend/command-buffer.js"), "utf8"));
+  run(
+    fs.readFileSync(
+      path.join(root, "src-tauri/frontend/command-buffer.js"),
+      "utf8",
+    ),
+  );
   run(
     fs
-      .readFileSync(path.join(root, "frontend/app.js"), "utf8")
+      .readFileSync(path.join(root, "src-tauri/frontend/app.js"), "utf8")
       .replace(/^init\(\);$/m, ""),
   );
   run(
